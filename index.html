@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub 收巡站 · 探索優質開源專案</title>
+<style>
+/* ============ 設計 Tokens ============ */
+:root{
+  --bg:#07080f;
+  --bg-2:#0c0e1a;
+  --card:rgba(255,255,255,.045);
+  --card-hover:rgba(255,255,255,.08);
+  --card-border:rgba(255,255,255,.09);
+  --text:#e8eaf2;
+  --text-dim:#9aa0b5;
+  --text-faint:#5c637d;
+  --accent:#7c6cff;
+  --accent-2:#3ecfff;
+  --accent-3:#ff6ec7;
+  --gold:#ffd479;
+  --safe:#3ddc97;
+  --warn:#ffc555;
+  --danger:#ff5d7a;
+  --radius:16px;
+  --sidebar-w:264px;
+  --glow:0 0 0 1px rgba(124,108,255,.35),0 8px 40px rgba(124,108,255,.25);
+  --shadow:0 10px 34px rgba(0,0,0,.45);
+  --font:"Segoe UI","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+[data-theme="light"]{
+  --bg:#eef0f8;
+  --bg-2:#e4e7f4;
+  --card:rgba(255,255,255,.72);
+  --card-hover:rgba(255,255,255,.95);
+  --card-border:rgba(20,25,60,.10);
+  --text:#1c2033;
+  --text-dim:#4d5470;
+  --text-faint:#8a90ab;
+  --shadow:0 10px 30px rgba(80,90,160,.16);
+  --glow:0 0 0 1px rgba(124,108,255,.4),0 8px 32px rgba(124,108,255,.22);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  overflow:hidden;
+  transition:background .4s,color .4s;
+}
+
+/* ============ 極光動態背景 ============ */
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.aurora span{
+  position:absolute;border-radius:50%;filter:blur(110px);opacity:.5;
+  animation:drift 26s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(1){width:46vw;height:46vw;left:-12vw;top:-14vh;background:radial-gradient(circle,#5a3fff,transparent 65%)}
+.aurora span:nth-child(2){width:40vw;height:40vw;right:-10vw;top:8vh;background:radial-gradient(circle,#0e7bd8,transparent 65%);animation-delay:-8s;animation-duration:32s}
+.aurora span:nth-child(3){width:36vw;height:36vw;left:28vw;bottom:-22vh;background:radial-gradient(circle,#c02a8a,transparent 65%);animation-delay:-16s;animation-duration:38s}
+[data-theme="light"] .aurora span{opacity:.28}
+@keyframes drift{
+  0%{transform:translate(0,0) scale(1)}
+  50%{transform:translate(6vw,-5vh) scale(1.18)}
+  100%{transform:translate(-5vw,6vh) scale(.95)}
+}
+.stars-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(1.2px 1.2px at 12% 22%,rgba(255,255,255,.55),transparent),
+    radial-gradient(1px 1px at 68% 12%,rgba(255,255,255,.4),transparent),
+    radial-gradient(1.4px 1.4px at 42% 62%,rgba(255,255,255,.35),transparent),
+    radial-gradient(1px 1px at 86% 48%,rgba(255,255,255,.5),transparent),
+    radial-gradient(1.2px 1.2px at 24% 84%,rgba(255,255,255,.4),transparent),
+    radial-gradient(1px 1px at 55% 34%,rgba(255,255,255,.3),transparent),
+    radial-gradient(1.3px 1.3px at 78% 76%,rgba(255,255,255,.45),transparent);
+}
+[data-theme="light"] .stars-bg{display:none}
+
+/* ============ 版面 ============ */
+.app{position:relative;z-index:1;display:flex;height:100vh}
+
+/* ---- 側欄 ---- */
+.sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);height:100%;
+  padding:22px 14px;display:flex;flex-direction:column;gap:4px;
+  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));
+  border-right:1px solid var(--card-border);
+  backdrop-filter:blur(24px);
+  overflow-y:auto;
+}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 18px}
+.logo .orb{
+  width:38px;height:38px;border-radius:12px;flex:none;
+  background:conic-gradient(from 210deg,#7c6cff,#3ecfff,#ff6ec7,#7c6cff);
+  display:grid;place-items:center;font-size:20px;
+  box-shadow:0 4px 18px rgba(124,108,255,.5);
+  animation:spinGlow 8s linear infinite;
+}
+@keyframes spinGlow{to{filter:hue-rotate(360deg)}}
+.logo h1{
+  font-size:19px;font-weight:800;letter-spacing:.5px;
+  background:linear-gradient(90deg,#a99cff,#3ecfff 55%,#ff9ede);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.logo small{display:block;font-size:10.5px;color:var(--text-faint);font-weight:400;letter-spacing:2px}
+.side-label{font-size:11px;color:var(--text-faint);letter-spacing:2.5px;padding:14px 12px 6px;display:flex;justify-content:space-between;align-items:center}
+.side-label button{background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:12px;font-family:inherit;transition:color .2s}
+.side-label button:hover{color:var(--accent-2)}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:11px;
+  cursor:pointer;color:var(--text-dim);font-size:14px;border:1px solid transparent;
+  transition:all .22s;user-select:none;
+}
+.nav-item .ico{font-size:17px;width:22px;text-align:center;flex:none}
+.nav-item:hover{background:var(--card);color:var(--text);transform:translateX(3px)}
+.nav-item.active{
+  background:linear-gradient(90deg,rgba(124,108,255,.22),rgba(62,207,255,.10));
+  border-color:rgba(124,108,255,.4);color:var(--text);
+  box-shadow:inset 0 0 20px rgba(124,108,255,.08);
+}
+.nav-item.active .ico{filter:drop-shadow(0 0 6px rgba(124,108,255,.8))}
+.side-foot{margin-top:auto;padding-top:14px;font-size:11px;color:var(--text-faint);text-align:center}
+
+/* ---- 主區 ---- */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100%}
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:18px 28px 14px;
+}
+.searchwrap{flex:1;position:relative;max-width:760px}
+.searchbox{
+  display:flex;align-items:center;gap:10px;padding:0 8px 0 18px;height:52px;
+  background:var(--card);border:1px solid var(--card-border);border-radius:16px;
+  backdrop-filter:blur(20px);transition:box-shadow .3s,border-color .3s;
+}
+.searchbox:focus-within{border-color:rgba(124,108,255,.65);box-shadow:var(--glow)}
+.searchbox .mag{font-size:17px;opacity:.7}
+.searchbox input{
+  flex:1;background:none;border:none;outline:none;color:var(--text);
+  font-size:15.5px;font-family:inherit;height:100%;
+}
+.searchbox input::placeholder{color:var(--text-faint)}
+.btn{
+  border:none;cursor:pointer;font-family:inherit;font-weight:600;border-radius:12px;
+  transition:all .22s;display:inline-flex;align-items:center;gap:7px;justify-content:center;
+}
+.btn-primary{
+  height:38px;padding:0 20px;font-size:14px;color:#fff;
+  background:linear-gradient(120deg,#7c6cff,#3ea8ff);
+  box-shadow:0 4px 16px rgba(124,108,255,.4);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(124,108,255,.55)}
+.btn-ghost{
+  background:var(--card);border:1px solid var(--card-border);color:var(--text-dim);
+  height:38px;padding:0 15px;font-size:13px;backdrop-filter:blur(12px);
+}
+.btn-ghost:hover{color:var(--text);border-color:rgba(124,108,255,.5)}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;
+  border-radius:99px;background:var(--card);border:1px solid var(--card-border);
+  font-size:12.5px;color:var(--text-dim);backdrop-filter:blur(12px);white-space:nowrap;
+}
+.chip b{color:var(--accent-2);font-weight:700}
+.icon-btn{
+  width:42px;height:42px;border-radius:13px;background:var(--card);
+  border:1px solid var(--card-border);cursor:pointer;font-size:17px;
+  display:grid;place-items:center;transition:all .25s;backdrop-filter:blur(12px);
+}
+.icon-btn:hover{transform:translateY(-2px) rotate(8deg);border-color:rgba(124,108,255,.5);box-shadow:var(--glow)}
+
+/* ---- 篩選列 ---- */
+.filterbar{display:flex;align-items:center;gap:10px;padding:0 28px 6px;flex-wrap:wrap}
+.filterbar select{
+  height:32px;padding:0 10px;border-radius:9px;background:var(--card);
+  border:1px solid var(--card-border);color:var(--text-dim);font-family:inherit;
+  font-size:12.5px;cursor:pointer;outline:none;
+}
+.filterbar select:hover{color:var(--text)}
+.filterbar select option{background:var(--bg-2);color:var(--text)}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);cursor:pointer;user-select:none}
+.switch .track{
+  width:36px;height:20px;border-radius:99px;background:rgba(255,255,255,.14);
+  position:relative;transition:background .25s;flex:none;
+}
+.switch .track::after{
+  content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;
+  top:2.5px;left:3px;transition:transform .25s;
+}
+.switch input{display:none}
+.switch input:checked + .track{background:linear-gradient(90deg,#7c6cff,#3ea8ff)}
+.switch input:checked + .track::after{transform:translateX(15px)}
+.hotkeys{display:flex;gap:7px;flex-wrap:wrap;margin-left:auto}
+.hotkey{
+  font-size:12px;color:var(--text-dim);background:var(--card);border:1px solid var(--card-border);
+  padding:5px 12px;border-radius:99px;cursor:pointer;transition:all .2s;
+}
+.hotkey:hover{color:var(--accent-2);border-color:rgba(62,207,255,.5);transform:translateY(-1px)}
+
+/* ---- 內容捲動區 ---- */
+.content{flex:1;overflow-y:auto;padding:12px 28px 40px;scroll-behavior:smooth}
+.content::-webkit-scrollbar,.sidebar::-webkit-scrollbar,.modal-body::-webkit-scrollbar,.hscroll::-webkit-scrollbar{width:9px;height:9px}
+.content::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb,.modal-body::-webkit-scrollbar-thumb,.hscroll::-webkit-scrollbar-thumb{background:rgba(140,140,180,.25);border-radius:9px}
+.content::-webkit-scrollbar-thumb:hover{background:rgba(140,140,180,.45)}
+
+.section-title{
+  display:flex;align-items:baseline;gap:12px;margin:22px 2px 14px;
+}
+.section-title h2{font-size:19px;font-weight:800;letter-spacing:.3px}
+.section-title span{font-size:12.5px;color:var(--text-faint)}
+.translate-note{
+  margin:8px 2px 2px;padding:10px 16px;border-radius:12px;font-size:13px;
+  background:linear-gradient(90deg,rgba(62,207,255,.12),rgba(124,108,255,.08));
+  border:1px solid rgba(62,207,255,.3);color:var(--text-dim);
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+}
+.translate-note b{color:var(--accent-2)}
+.translate-note a{color:var(--accent-3);cursor:pointer;text-decoration:underline}
+.hidden-note{
+  margin:10px 2px;font-size:12.5px;color:var(--warn);cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.hidden-note:hover{text-decoration:underline}
+
+/* ---- 卡片網格 ---- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.hscroll{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 14px}
+.hscroll .repo-card{min-width:330px;max-width:330px}
+
+.repo-card{
+  position:relative;padding:18px;border-radius:var(--radius);cursor:pointer;
+  background:var(--card);border:1px solid var(--card-border);
+  backdrop-filter:blur(18px);transition:transform .28s,box-shadow .28s,border-color .28s;
+  overflow:hidden;animation:cardIn .5s cubic-bezier(.2,.7,.3,1) both;
+  animation-delay:calc(var(--i,0)*45ms);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.repo-card::before{
+  content:"";position:absolute;inset:0;opacity:0;transition:opacity .3s;pointer-events:none;
+  background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(124,108,255,.16),transparent 65%);
+}
+.repo-card:hover{transform:translateY(-5px);border-color:rgba(124,108,255,.45);box-shadow:var(--shadow)}
+.repo-card:hover::before{opacity:1}
+.card-head{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.avatar{width:40px;height:40px;border-radius:11px;flex:none;border:1px solid var(--card-border);background:var(--bg-2)}
+.card-name{min-width:0;flex:1}
+.card-name .owner{font-size:11.5px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-name .repo{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+.card-desc{
+  font-size:13px;color:var(--text-dim);line-height:1.6;height:42px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  margin-bottom:12px;
+}
+.card-meta{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--text-dim);flex-wrap:wrap}
+.card-meta .stars{color:var(--gold);font-weight:700}
+.lang-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-.5px}
+.card-topics{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap;max-height:24px;overflow:hidden}
+.topic{
+  font-size:11px;padding:3px 9px;border-radius:99px;
+  background:rgba(124,108,255,.14);color:#b3a9ff;border:1px solid rgba(124,108,255,.25);
+}
+[data-theme="light"] .topic{color:#5a4bd8}
+.badges{position:absolute;top:13px;right:13px;display:flex;gap:6px}
+.badge{
+  font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:99px;letter-spacing:.5px;
+  backdrop-filter:blur(8px);
+}
+.badge.pop{background:rgba(255,212,121,.15);color:var(--gold);border:1px solid rgba(255,212,121,.4)}
+.badge.risk-safe{background:rgba(61,220,151,.12);color:var(--safe);border:1px solid rgba(61,220,151,.35)}
+.badge.risk-warn{background:rgba(255,197,85,.13);color:var(--warn);border:1px solid rgba(255,197,85,.4)}
+.badge.risk-danger{background:rgba(255,93,122,.14);color:var(--danger);border:1px solid rgba(255,93,122,.45);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,93,122,.12)}}
+.rank-medal{
+  position:absolute;top:-2px;left:-2px;width:44px;height:44px;display:grid;place-items:center;
+  font-size:15px;font-weight:900;color:#1a1608;border-radius:14px 4px 18px 4px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+.medal-1{background:linear-gradient(135deg,#ffe9a0,#f7b733)}
+.medal-2{background:linear-gradient(135deg,#f0f2f8,#b8c0d4)}
+.medal-3{background:linear-gradient(135deg,#f3c199,#c9803e)}
+.medal-n{background:var(--card);color:var(--text-dim);border:1px solid var(--card-border);font-size:13px}
+.fav-btn{
+  position:absolute;bottom:13px;right:13px;background:none;border:none;font-size:17px;
+  cursor:pointer;opacity:.45;transition:all .2s;filter:grayscale(1);
+}
+.fav-btn:hover{transform:scale(1.3)}
+.fav-btn.on{opacity:1;filter:none;animation:pop .35s}
+@keyframes pop{40%{transform:scale(1.5)}}
+
+/* ---- 空狀態 / 載入 ---- */
+.loading{display:flex;flex-direction:column;align-items:center;gap:16px;padding:70px 0;color:var(--text-dim)}
+.spinner{
+  width:46px;height:46px;border-radius:50%;
+  border:3px solid rgba(124,108,255,.2);border-top-color:var(--accent);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:70px 0;text-align:center;color:var(--text-dim)}
+.empty .big{font-size:52px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(124,108,255,.4))}
+
+/* ---- Modal ---- */
+.overlay{
+  position:fixed;inset:0;z-index:50;background:rgba(4,5,12,.62);backdrop-filter:blur(8px);
+  display:none;place-items:center;padding:26px;animation:fadeIn .25s;
+}
+.overlay.show{display:grid}
+@keyframes fadeIn{from{opacity:0}}
+.modal{
+  width:min(860px,100%);max-height:88vh;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(30,32,58,.92),rgba(14,16,32,.94));
+  border:1px solid rgba(124,108,255,.35);border-radius:22px;overflow:hidden;
+  box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 60px rgba(124,108,255,.15);
+  animation:modalIn .32s cubic-bezier(.2,.8,.3,1.1);
+}
+[data-theme="light"] .modal{background:linear-gradient(180deg,rgba(252,253,255,.97),rgba(238,240,250,.97));color:var(--text)}
+@keyframes modalIn{from{opacity:0;transform:translateY(26px) scale(.96)}}
+.modal-head{display:flex;align-items:center;gap:15px;padding:22px 26px 14px}
+.modal-head .avatar{width:56px;height:56px;border-radius:15px}
+.modal-title{flex:1;min-width:0}
+.modal-title h3{font-size:21px;font-weight:800;letter-spacing:.3px;word-break:break-all}
+.modal-title .owner{font-size:13px;color:var(--text-dim)}
+.modal-close{
+  background:var(--card);border:1px solid var(--card-border);color:var(--text-dim);
+  width:36px;height:36px;border-radius:11px;cursor:pointer;font-size:15px;flex:none;transition:all .2s;
+}
+.modal-close:hover{color:var(--danger);border-color:rgba(255,93,122,.5);transform:rotate(90deg)}
+.modal-body{overflow-y:auto;padding:6px 26px 26px}
+.zh-summary{
+  margin:6px 0 14px;padding:13px 17px;border-radius:13px;font-size:14px;line-height:1.7;
+  background:linear-gradient(90deg,rgba(124,108,255,.14),rgba(62,207,255,.07));
+  border:1px solid rgba(124,108,255,.3);
+}
+.modal-desc{font-size:14px;color:var(--text-dim);line-height:1.75;margin-bottom:16px}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:11px;margin:16px 0}
+.stat{
+  padding:13px 10px;border-radius:13px;text-align:center;
+  background:var(--card);border:1px solid var(--card-border);
+}
+.stat .num{font-size:19px;font-weight:800;color:var(--accent-2);letter-spacing:.5px}
+.stat .lbl{font-size:11px;color:var(--text-faint);margin-top:4px;letter-spacing:1px}
+.risk-panel{margin:14px 0;padding:14px 17px;border-radius:13px;font-size:13px;line-height:1.8}
+.risk-panel.safe{background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.3)}
+.risk-panel.warn{background:rgba(255,197,85,.08);border:1px solid rgba(255,197,85,.35)}
+.risk-panel.danger{background:rgba(255,93,122,.09);border:1px solid rgba(255,93,122,.4)}
+.risk-panel b{display:block;margin-bottom:4px;font-size:14px}
+.risk-panel.safe b{color:var(--safe)}
+.risk-panel.warn b{color:var(--warn)}
+.risk-panel.danger b{color:var(--danger)}
+.modal-actions{display:flex;gap:11px;margin:18px 0 8px;flex-wrap:wrap}
+.readme-box{
+  margin-top:14px;padding:19px 21px;border-radius:14px;background:rgba(0,0,0,.24);
+  border:1px solid var(--card-border);font-size:13.5px;line-height:1.8;color:var(--text-dim);
+  overflow-x:auto;
+}
+[data-theme="light"] .readme-box{background:rgba(255,255,255,.6)}
+.readme-box h1,.readme-box h2,.readme-box h3{color:var(--text);margin:14px 0 8px;font-size:16px}
+.readme-box h1{font-size:19px}
+.readme-box code{
+  background:rgba(124,108,255,.16);padding:2px 6px;border-radius:6px;
+  font-family:Consolas,monospace;font-size:12.5px;color:#c9c2ff;
+}
+[data-theme="light"] .readme-box code{color:#5a4bd8}
+.readme-box pre{
+  background:rgba(0,0,0,.35);padding:13px;border-radius:10px;overflow-x:auto;margin:10px 0;
+}
+[data-theme="light"] .readme-box pre{background:rgba(20,25,60,.08)}
+.readme-box pre code{background:none;padding:0}
+.readme-box a{color:var(--accent-2)}
+.readme-box p{margin:8px 0}
+.readme-box li{margin:4px 0 4px 20px}
+.readme-box img{max-width:100%;border-radius:8px}
+.readme-label{font-size:12px;color:var(--text-faint);letter-spacing:2px;margin-top:20px}
+
+/* ---- 設定 / 分類編輯 modal ---- */
+.form-row{margin:14px 0}
+.form-row label{display:block;font-size:13px;color:var(--text-dim);margin-bottom:7px}
+.form-row input,.form-row select{
+  width:100%;height:42px;padding:0 14px;border-radius:11px;font-family:inherit;font-size:14px;
+  background:rgba(0,0,0,.22);border:1px solid var(--card-border);color:var(--text);outline:none;
+  transition:border-color .2s;
+}
+[data-theme="light"] .form-row input,[data-theme="light"] .form-row select,[data-theme="light"] .cat-edit-row input{background:rgba(255,255,255,.8)}
+.form-row input:focus{border-color:rgba(124,108,255,.6)}
+.form-hint{font-size:11.5px;color:var(--text-faint);margin-top:6px;line-height:1.6}
+.form-hint a{color:var(--accent-2)}
+.cat-edit-row{display:grid;grid-template-columns:64px 1.1fr 2fr;gap:9px;margin-bottom:9px}
+.cat-edit-row input{
+  height:40px;padding:0 11px;border-radius:10px;font-family:inherit;font-size:13.5px;
+  background:rgba(0,0,0,.22);border:1px solid var(--card-border);color:var(--text);outline:none;
+}
+.cat-edit-row input:focus{border-color:rgba(124,108,255,.6)}
+.cat-edit-row input:first-child{text-align:center;font-size:17px}
+
+/* ---- Toast ---- */
+.toasts{position:fixed;bottom:26px;right:26px;z-index:99;display:flex;flex-direction:column;gap:10px}
+.toast{
+  padding:13px 19px;border-radius:13px;font-size:13.5px;max-width:360px;
+  background:rgba(20,22,44,.92);border:1px solid rgba(124,108,255,.4);color:var(--text);
+  backdrop-filter:blur(14px);box-shadow:0 12px 36px rgba(0,0,0,.45);
+  animation:toastIn .3s cubic-bezier(.2,.8,.3,1.1);line-height:1.6;
+}
+[data-theme="light"] .toast{background:rgba(255,255,255,.95);color:#1c2033}
+.toast.error{border-color:rgba(255,93,122,.55)}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}}
+
+@media (max-width:960px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .3s}
+  .sidebar.open{transform:none}
+  .menu-btn{display:grid !important}
+}
+.menu-btn{display:none}
+
+/* 首次使用引導條 */
+.usehint{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin:0 0 6px;padding:11px 14px;border-radius:12px;
+  background:var(--card);border:1px solid var(--card-border);
+  color:var(--text-dim);font-size:13px;line-height:1.6;
+}
+.usehint b{color:var(--text)}
+.usehint .uh-ico{font-size:16px;flex:none}
+.usehint .uh-open{color:var(--accent-2);cursor:pointer;font-weight:600;text-decoration:underline}
+.usehint .uh-x{margin-left:auto;cursor:pointer;color:var(--text-faint);background:none;border:0;font-size:12px;padding:5px 10px;border-radius:8px;white-space:nowrap}
+.usehint .uh-x:hover{color:var(--text);background:var(--card-hover)}
+</style>
+</head>
+<body>
+<div class="aurora"><span></span><span></span><span></span></div>
+<div class="stars-bg"></div>
+
+<div class="app">
+  <!-- ============ 側欄 ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="orb">🛰️</div>
+      <div>
+        <h1>GitHub 收巡站</h1>
+        <small>REPO EXPLORER</small>
+      </div>
+    </div>
+
+    <div class="nav-item" data-view="home"><span class="ico">🏠</span>探索首頁</div>
+    <div class="nav-item" data-view="favorites"><span class="ico">❤️</span>我的收藏 <span id="favCount" style="margin-left:auto;font-size:11px;color:var(--text-faint)"></span></div>
+
+    <div class="side-label">十大分類 <button id="editCatsBtn" title="編輯分類">✏️ 編輯</button></div>
+    <div id="catList"></div>
+
+    <div class="side-foot">
+      <span id="rateChip" class="chip" style="height:28px;font-size:11px">API 額度 —</span>
+      <div style="margin-top:10px">資料來源：GitHub Search API</div>
+    </div>
+  </aside>
+
+  <!-- ============ 主區 ============ -->
+  <main class="main">
+    <div class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn">☰</button>
+      <div class="searchwrap">
+        <div class="searchbox">
+          <span class="mag">🔍</span>
+          <input id="searchInput" placeholder="輸入中文或英文搜尋 GitHub 專案，例如：桌面動畫、股票分析、markdown editor…" autocomplete="off">
+          <button class="btn btn-primary" id="searchBtn">收巡 🚀</button>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeBtn" title="切換主題">🌙</button>
+      <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
+    </div>
+
+    <div class="filterbar">
+      <select id="fLang">
+        <option value="">所有語言</option>
+        <option>JavaScript</option><option>TypeScript</option><option>Python</option>
+        <option>Java</option><option>C++</option><option>C#</option><option>C</option>
+        <option>Go</option><option>Rust</option><option>Swift</option><option>Kotlin</option>
+        <option>PHP</option><option>Ruby</option><option>Dart</option><option>HTML</option><option>Shell</option>
+      </select>
+      <select id="fStars">
+        <option value="0">星星不限</option>
+        <option value="100" selected>⭐ 100+</option>
+        <option value="1000">⭐ 1,000+</option>
+        <option value="10000">⭐ 10,000+</option>
+      </select>
+      <select id="fPushed">
+        <option value="">更新時間不限</option>
+        <option value="30">一個月內有更新</option>
+        <option value="365" selected>一年內有更新</option>
+      </select>
+      <select id="fSort">
+        <option value="stars" selected>依星星排序</option>
+        <option value="updated">依更新排序</option>
+        <option value="">最佳符合</option>
+      </select>
+      <label class="switch" title="自動隱藏被判定為可疑的專案">
+        <input type="checkbox" id="hideRisk" checked><span class="track"></span>隱藏可疑項目
+      </label>
+      <div class="hotkeys" id="hotkeys"></div>
+    </div>
+
+    <div class="usehint" id="useHint">
+      <span class="uh-ico">💡</span>
+      <span>直接輸入關鍵字即可搜尋，<b>匿名就能用</b>。若出現「API 額度用完」，到 <span class="uh-open" id="openSettingsHint">⚙️ 設定</span> 填一把<b>免費、唯讀</b>的 GitHub Token（<b>只存在你自己的瀏覽器</b>，不會外傳）即可提高上限。</span>
+      <button class="uh-x" id="dismissHint" title="不再顯示">知道了 ✕</button>
+    </div>
+    <script>
+    (function(){
+      var h=document.getElementById('useHint'); if(!h) return;
+      try{ if(localStorage.getItem('ghpatrol:hintDismissed')==='1'){ h.remove(); return; } }catch(e){}
+      var x=document.getElementById('dismissHint');
+      if(x) x.addEventListener('click',function(){ try{localStorage.setItem('ghpatrol:hintDismissed','1');}catch(e){} h.remove(); });
+      var o=document.getElementById('openSettingsHint');
+      if(o) o.addEventListener('click',function(){ var b=document.getElementById('settingsBtn'); if(b) b.click(); });
+    })();
+    </script>
+
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<!-- ============ Repo 詳情 Modal ============ -->
+<div class="overlay" id="detailOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <img class="avatar" id="dAvatar" alt="">
+      <div class="modal-title">
+        <h3 id="dName"></h3>
+        <div class="owner" id="dOwner"></div>
+      </div>
+      <button class="modal-close" data-close="detailOverlay">✕</button>
+    </div>
+    <div class="modal-body" id="dBody"></div>
+  </div>
+</div>
+
+<!-- ============ 設定 Modal ============ -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal" style="width:min(560px,100%)">
+    <div class="modal-head">
+      <div class="modal-title"><h3>⚙️ 設定</h3></div>
+      <button class="modal-close" data-close="settingsOverlay">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>GitHub Personal Access Token（選填）</label>
+        <input id="setToken" type="password" placeholder="ghp_xxxxxxxx（留空 = 匿名模式，約每分鐘 10 次搜尋）">
+        <div class="form-hint">
+          <b>不填也能用</b>：匿名模式即可搜尋（約每分鐘 10 次）。填入 Token 後搜尋額度提升至每分鐘 30 次、細節查詢也更充裕。<br>
+          Token <b>免費、唯讀</b>（申請時<b>不需勾選任何權限</b>），且<b>只儲存在你自己的瀏覽器</b>，不會上傳到任何伺服器或第三方。<br>
+          申請：GitHub → Settings → Developer settings → <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">Personal access tokens</a>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>每次載入筆數</label>
+        <select id="setPerPage">
+          <option value="18">18 筆</option>
+          <option value="30" selected>30 筆</option>
+          <option value="50">50 筆</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="saveSettings">儲存設定</button>
+        <button class="btn btn-ghost" id="clearCache">🧹 清除搜尋快取</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 分類編輯 Modal ============ -->
+<div class="overlay" id="catsOverlay">
+  <div class="modal" style="width:min(680px,100%)">
+    <div class="modal-head">
+      <div class="modal-title"><h3>✏️ 編輯十大分類</h3>
+      <div class="owner">修改圖示、名稱與 GitHub 搜尋條件（支援 OR、topic:、stars:> 等語法）</div></div>
+      <button class="modal-close" data-close="catsOverlay">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="catEditor"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="saveCats">儲存分類</button>
+        <button class="btn btn-ghost" id="resetCats">↩️ 還原預設十大分類</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   1. 中英技術詞彙對照字典（可自行擴充）
+   ================================================================ */
+const DICT = {
+  // 桌面 / 動畫 / 視覺
+  "桌面動畫":"desktop animation","桌面动画":"desktop animation","動畫":"animation","动画":"animation",
+  "桌面小工具":"desktop widget","小工具":"widget","桌面應用":"desktop application","桌面应用":"desktop application",
+  "桌面":"desktop","動態桌布":"live wallpaper","桌布":"wallpaper","壁紙":"wallpaper","壁纸":"wallpaper",
+  "螢幕保護":"screensaver","屏保":"screensaver","特效":"visual effects","轉場":"transition animation",
+  "粒子":"particle effects","物理引擎":"physics engine","圖示":"icon","图标":"icon","字型":"font","字体":"font",
+  "主題":"theme","佈景":"theme",
+  // 財經
+  "財經":"finance","财经":"finance","金融":"finance fintech","股票":"stock market","股市":"stock market",
+  "量化交易":"quantitative trading","量化":"quant trading","加密貨幣":"cryptocurrency","加密货币":"cryptocurrency",
+  "虛擬貨幣":"cryptocurrency","比特幣":"bitcoin","比特币":"bitcoin","區塊鏈":"blockchain","区块链":"blockchain",
+  "智能合約":"smart contract","錢包":"crypto wallet","记账":"expense tracker","記帳":"expense tracker",
+  "理財":"personal finance","理财":"personal finance","投資":"investment","投资":"investment",
+  "基金":"fund investment","匯率":"exchange rate","汇率":"exchange rate","發票":"invoice","股價":"stock price",
+  // AI
+  "人工智慧":"artificial intelligence","人工智能":"artificial intelligence","機器學習":"machine learning",
+  "机器学习":"machine learning","深度學習":"deep learning","深度学习":"deep learning",
+  "大語言模型":"large language model","大语言模型":"large language model","語言模型":"language model",
+  "聊天機器人":"chatbot","聊天机器人":"chatbot","對話":"chatbot conversation",
+  "語音辨識":"speech recognition","语音识别":"speech recognition","語音合成":"text to speech",
+  "影像辨識":"image recognition","圖像識別":"image recognition","電腦視覺":"computer vision","计算机视觉":"computer vision",
+  "自然語言處理":"natural language processing","自然语言处理":"natural language processing",
+  "神經網路":"neural network","神经网络":"neural network","人臉辨識":"face recognition","人脸识别":"face recognition",
+  "生成式":"generative ai","文生圖":"text to image","AI繪圖":"ai image generation","AI绘图":"ai image generation",
+  "提示詞":"prompt engineering","智能體":"ai agent","智能体":"ai agent","代理人":"ai agent",
+  // 前端 / UI
+  "前端":"frontend","後端":"backend","后端":"backend","全端":"fullstack","全栈":"fullstack",
+  "網頁":"website","网页":"website","網站":"website","框架":"framework","元件":"component","组件":"component",
+  "元件庫":"component library","组件库":"component library","使用者介面":"user interface","介面":"UI interface",
+  "界面":"UI interface","圖表":"chart visualization","图表":"chart visualization",
+  "資料視覺化":"data visualization","数据可视化":"data visualization","儀表板":"dashboard","仪表板":"dashboard",
+  "響應式":"responsive design","设计系统":"design system","設計系統":"design system",
+  // 遊戲
+  "遊戲引擎":"game engine","游戏引擎":"game engine","遊戲":"game","游戏":"game","小遊戲":"mini game",
+  "像素":"pixel art","模擬器":"emulator","模拟器":"emulator","掛機":"idle game",
+  // 資安
+  "資安":"security","信息安全":"security","網路安全":"cybersecurity","网络安全":"cybersecurity",
+  "滲透測試":"penetration testing","渗透测试":"penetration testing","弱點掃描":"vulnerability scanner",
+  "漏洞":"vulnerability","防火牆":"firewall","防火墙":"firewall","加密":"encryption",
+  "密碼管理":"password manager","密码管理":"password manager","密碼":"password","雙因素":"two factor authentication",
+  // 學習
+  "學習":"learning tutorial","学习":"learning tutorial","教學":"tutorial","教程":"tutorial","入門":"beginner tutorial",
+  "面試":"interview","面试":"interview","演算法":"algorithms","算法":"algorithms",
+  "資料結構":"data structures","数据结构":"data structures","電子書":"ebook","电子书":"ebook",
+  "路線圖":"roadmap","路线图":"roadmap","刷題":"leetcode","刷题":"leetcode","題庫":"coding problems",
+  // 效率
+  "效率":"productivity","生產力":"productivity","待辦":"todo list","待办":"todo list","代辦":"todo list",
+  "筆記":"note taking","笔记":"note taking","時間管理":"time management","番茄鐘":"pomodoro","番茄钟":"pomodoro",
+  "自動化":"automation","自动化":"automation","排程":"scheduler","工作流":"workflow","看板":"kanban",
+  "行事曆":"calendar","日曆":"calendar","日历":"calendar","提醒":"reminder","剪貼簿":"clipboard manager","剪贴板":"clipboard manager",
+  // 資料庫 / 後端基建
+  "資料庫":"database","数据库":"database","快取":"cache","缓存":"cache","搜尋引擎":"search engine","搜索引擎":"search engine",
+  "訊息佇列":"message queue","消息队列":"message queue","微服務":"microservices","微服务":"microservices",
+  "分散式":"distributed system","分布式":"distributed system",
+  // 工具 / 系統
+  "工具":"tools","爬蟲":"web crawler scraper","爬虫":"web crawler scraper","下載器":"downloader","下载器":"downloader",
+  "影片下載":"video downloader","视频下载":"video downloader","影片":"video","视频":"video",
+  "音樂":"music","音乐":"music","播放器":"media player","剪輯":"video editing","剪辑":"video editing",
+  "直播":"live streaming","截圖":"screenshot","截图":"screenshot","錄影":"screen recorder","录屏":"screen recorder",
+  "錄音":"audio recorder","圖片壓縮":"image compression","去背":"background removal","修圖":"photo editing",
+  "文字辨識":"OCR","文字识别":"OCR","翻譯":"translation","翻译":"translation","字典":"dictionary","詞典":"dictionary",
+  "輸入法":"input method","输入法":"input method","瀏覽器":"browser","浏览器":"browser",
+  "擴充功能":"browser extension","插件":"plugin extension","外掛":"plugin","書籤":"bookmark",
+  "電子郵件":"email","郵件":"email","邮件":"email","通訊":"messaging chat","聊天":"chat",
+  "社群":"social network","社交":"social network","論壇":"forum","论坛":"forum","部落格":"blog","博客":"blog",
+  "靜態網站":"static site generator","静态网站":"static site generator","電商":"e-commerce","电商":"e-commerce",
+  "購物":"shopping e-commerce","支付":"payment","金流":"payment gateway",
+  "地圖":"map","地图":"map","天氣":"weather","天气":"weather",
+  "檔案管理":"file manager","文件管理":"file manager","檔案同步":"file sync","文件同步":"file sync",
+  "備份":"backup","备份":"backup","壓縮":"compression","解壓縮":"unzip archive",
+  "遠端桌面":"remote desktop","远程桌面":"remote desktop","虛擬機":"virtual machine","虚拟机":"virtual machine",
+  "容器":"docker container","部署":"deployment","持續整合":"continuous integration","监控":"monitoring","監控":"monitoring",
+  "日誌":"logging","日志":"logging","測試":"testing","测试":"testing","網路":"network","网络":"network",
+  "代理":"proxy","內網穿透":"tunnel reverse proxy","内网穿透":"tunnel reverse proxy",
+  "命令列":"CLI command line","命令行":"CLI command line","終端機":"terminal","终端":"terminal",
+  "腳本":"script","脚本":"script","套件管理":"package manager","包管理":"package manager",
+  "版本控制":"version control git","編輯器":"code editor","编辑器":"code editor","開發工具":"developer tools",
+  "除錯":"debugging","调试":"debugging","效能":"performance","性能":"performance","優化":"optimization","优化":"optimization",
+  "低程式碼":"low-code","低代码":"low-code","無程式碼":"no-code",
+  "樹莓派":"raspberry pi","树莓派":"raspberry pi","物聯網":"IoT","物联网":"IoT",
+  "機器人":"bot robot","机器人":"bot robot","無人機":"drone","无人机":"drone",
+  "擴增實境":"augmented reality","增强现实":"augmented reality","虛擬實境":"virtual reality","虚拟现实":"virtual reality",
+  "行動應用":"mobile app","移动应用":"mobile app","安卓":"android","蘋果":"ios","应用":"application","應用":"application"
+};
+
+/* ================================================================
+   2. 預設十大分類（可在介面中替換）
+   ================================================================ */
+const DEFAULT_CATEGORIES = [
+  { icon:"💰", name:"財經",        q:"finance OR trading OR stock stars:>300" },
+  { icon:"🛠️", name:"工具",        q:"tool OR toolkit OR utility stars:>500" },
+  { icon:"🤖", name:"AI 人工智慧", q:"machine-learning OR LLM OR deep-learning stars:>500" },
+  { icon:"✨", name:"前端／UI",    q:"frontend OR UI OR components stars:>500" },
+  { icon:"🎬", name:"桌面動畫",    q:"desktop animation OR lottie OR motion stars:>200" },
+  { icon:"🎮", name:"遊戲",        q:"game OR game-engine stars:>500" },
+  { icon:"🔐", name:"資安",        q:"security OR pentest OR encryption stars:>300" },
+  { icon:"📚", name:"學習資源",    q:"tutorial OR roadmap OR interview stars:>1000" },
+  { icon:"⚡", name:"效率生產力",  q:"productivity OR todo OR notes stars:>300" },
+  { icon:"🗄️", name:"資料庫",      q:"database OR sql OR key-value stars:>500" }
+];
+
+/* ================================================================
+   3. 知名 repo 名單（仿冒偵測用：name → 官方 owner）
+   ================================================================ */
+const FAMOUS_REPOS = {
+  "react":"facebook","vue":"vuejs","angular":"angular","svelte":"sveltejs","nextjs":"vercel","next.js":"vercel",
+  "vscode":"microsoft","typescript":"microsoft","terminal":"microsoft","powertoys":"microsoft",
+  "bitcoin":"bitcoin","ethereum":"ethereum","metamask-extension":"metamask","metamask":"metamask",
+  "tensorflow":"tensorflow","pytorch":"pytorch","transformers":"huggingface","langchain":"langchain-ai",
+  "kubernetes":"kubernetes","docker":"docker","moby":"moby","node":"nodejs","deno":"denoland","bun":"oven-sh",
+  "flutter":"flutter","electron":"electron","tauri":"tauri-apps","django":"django","flask":"pallets",
+  "rails":"rails","laravel":"laravel","spring-boot":"spring-projects","express":"expressjs",
+  "axios":"axios","lodash":"lodash","jquery":"jquery","bootstrap":"twbs","tailwindcss":"tailwindlabs",
+  "webpack":"webpack","vite":"vitejs","babel":"babel","eslint":"eslint","prettier":"prettier",
+  "redis":"redis","postgres":"postgres","mysql":"mysql","mongodb":"mongodb","sqlite":"sqlite",
+  "elasticsearch":"elastic","grafana":"grafana","prometheus":"prometheus","ansible":"ansible","terraform":"hashicorp",
+  "git":"git","linux":"torvalds","rust":"rust-lang","go":"golang","cpython":"python","swift":"swiftlang",
+  "kotlin":"jetbrains","opencv":"opencv","ffmpeg":"ffmpeg","obs-studio":"obsproject","blender":"blender",
+  "godot":"godotengine","unity":"unity-technologies","unreal":"epicgames",
+  "home-assistant":"home-assistant","core":"home-assistant","openai-python":"openai","whisper":"openai",
+  "stable-diffusion-webui":"automatic1111","comfyui":"comfyanonymous","ollama":"ollama",
+  "youtube-dl":"ytdl-org","yt-dlp":"yt-dlp","aria2":"aria2","v2ray":"v2ray","clash":"dreamacro",
+  "free-programming-books":"ebookfoundation","awesome":"sindresorhus","linux-command":"jaywcjlove",
+  "trading-bot":"","wallet-generator":"","free-vbucks":"","nitro-generator":""
+};
+// 誘餌關鍵詞（常見於惡意偽裝 repo 的名稱／描述）
+const LURE_WORDS = /(free\s?(robux|vbucks|nitro|money|crypto|bitcoin)|crack(ed)?|keygen|activator|nulled|aimbot|wallhack|cheat\s?(engine|tool)?|hack\s?(tool|er)?|steal(er)?|grabber|drainer|(wallet|seed|private\s?key)\s?(generator|finder|stealer|brute)|airdrop\s?(bot|claim)|flash\s?(loan|usdt|btc)|money\s?maker|auto\s?(clicker|farm)\s?(free)?|premium\s?free|unlock\s?all|bypass\s?(anticheat|antivirus)|silent\s?(miner|exploit)|0day|fud\s?(crypter|rat)|token\s?(grabber|logger))/i;
+
+/* ================================================================
+   4. localStorage 存取
+   ================================================================ */
+const LS = {
+  get(k, fb){ try{ const v = localStorage.getItem("ghpatrol:"+k); return v===null? fb : JSON.parse(v); }catch(e){ return fb; } },
+  set(k, v){ try{ localStorage.setItem("ghpatrol:"+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ localStorage.removeItem("ghpatrol:"+k); }
+};
+const state = {
+  categories: LS.get("categories", DEFAULT_CATEGORIES),
+  favorites:  LS.get("favorites", []),          // 儲存精簡 repo 物件
+  settings:   LS.get("settings", { token:"", perPage:30 }),
+  theme:      LS.get("theme", "dark"),
+  view:       { type:"home" },
+  repoMap:    {},                                // 本次 render 的 repo id → repo
+  hiddenRepos: [],                               // 被風險開關隱藏的
+  rate:       { remaining:null, limit:null }
+};
+
+/* ================================================================
+   5. GitHub API（含快取與額度追蹤）
+   ================================================================ */
+const API = "https://api.github.com";
+const CACHE_TTL = 10*60*1000;
+
+function apiHeaders(){
+  const h = { "Accept":"application/vnd.github+json" };
+  if(state.settings.token) h["Authorization"] = "Bearer " + state.settings.token;
+  return h;
+}
+function cacheGet(key){
+  const c = LS.get("cache:"+key, null);
+  if(c && Date.now()-c.t < CACHE_TTL) return c.d;
+  return null;
+}
+function cacheSet(key, d){
+  try{ LS.set("cache:"+key, {t:Date.now(), d}); }
+  catch(e){ clearSearchCache(); } // localStorage 滿了就整批清掉
+}
+function clearSearchCache(){
+  Object.keys(localStorage).filter(k=>k.startsWith("ghpatrol:cache:")).forEach(k=>localStorage.removeItem(k));
+}
+async function ghFetch(url){
+  const res = await fetch(url, { headers: apiHeaders() });
+  const rem = res.headers.get("x-ratelimit-remaining"), lim = res.headers.get("x-ratelimit-limit");
+  if(rem !== null){ state.rate = { remaining:+rem, limit:+lim }; renderRate(); }
+  if(res.status === 403 || res.status === 429){
+    const reset = res.headers.get("x-ratelimit-reset");
+    const wait = reset ? Math.max(1, Math.ceil((reset*1000 - Date.now())/1000)) : 60;
+    throw new Error("RATE_LIMIT:" + wait);
+  }
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+async function searchRepos(q, sort){
+  const per = state.settings.perPage || 30;
+  const url = `${API}/search/repositories?q=${encodeURIComponent(q)}${sort?`&sort=${sort}&order=desc`:""}&per_page=${per}`;
+  const cached = cacheGet(url);
+  if(cached) return cached;
+  const data = await ghFetch(url);
+  const items = (data.items||[]).map(slimRepo);
+  cacheSet(url, items);
+  return items;
+}
+function slimRepo(r){
+  return {
+    id:r.id, name:r.name, full_name:r.full_name, html_url:r.html_url,
+    description:r.description, stargazers_count:r.stargazers_count, forks_count:r.forks_count,
+    open_issues_count:r.open_issues_count, language:r.language, topics:r.topics||[],
+    created_at:r.created_at, updated_at:r.updated_at, pushed_at:r.pushed_at,
+    archived:r.archived, license:r.license? r.license.spdx_id : null,
+    owner:{ login:r.owner.login, avatar_url:r.owner.avatar_url, type:r.owner.type }
+  };
+}
+async function fetchReadme(fullName){
+  const key = "readme:"+fullName;
+  const cached = cacheGet(key);
+  if(cached !== null) return cached;
+  try{
+    const d = await ghFetch(`${API}/repos/${fullName}/readme`);
+    const bytes = Uint8Array.from(atob(d.content.replace(/\n/g,"")), c=>c.charCodeAt(0));
+    let text = new TextDecoder("utf-8").decode(bytes);
+    if(text.length > 6000) text = text.slice(0, 6000) + "\n\n…（僅顯示前段，完整內容請前往 GitHub）";
+    cacheSet(key, text);
+    return text;
+  }catch(e){ return ""; }
+}
+
+/* ================================================================
+   6. 中文 → 英文 翻譯（字典最長比對）
+   ================================================================ */
+const hasCJK = s => /[一-鿿]/.test(s);
+const DICT_KEYS = Object.keys(DICT).sort((a,b)=>b.length-a.length);
+function translateZh(input){
+  let rest = input, out = [], matched = [];
+  outer: while(rest.length){
+    for(const k of DICT_KEYS){
+      if(rest.startsWith(k)){
+        out.push(DICT[k]); matched.push(k);
+        rest = rest.slice(k.length);
+        continue outer;
+      }
+    }
+    // 沒對到字典：若是英文/數字片段原樣保留
+    const m = rest.match(/^[A-Za-z0-9.+#\- ]+/);
+    if(m){ out.push(m[0].trim()); rest = rest.slice(m[0].length); }
+    else rest = rest.slice(1); // 跳過一個未知中文字
+  }
+  const en = [...new Set(out.filter(Boolean))].join(" ").trim();
+  return { en, matched };
+}
+
+/* ================================================================
+   7. 安全風險評分引擎
+   ================================================================ */
+function levenshtein(a,b){
+  if(Math.abs(a.length-b.length) > 2) return 99;
+  const dp = Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);
+  for(let j=0;j<=b.length;j++) dp[0][j]=j;
+  for(let i=1;i<=a.length;i++)
+    for(let j=1;j<=b.length;j++)
+      dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return dp[a.length][b.length];
+}
+function assessRisk(r){
+  let score = 0; const reasons = [];
+  const name = (r.name||"").toLowerCase();
+  const text = ((r.name||"")+" "+(r.description||"")).toLowerCase();
+  const ageDays = (Date.now() - new Date(r.created_at)) / 864e5;
+
+  // (1) 知名專案名稱仿冒
+  for(const [fname, fowner] of Object.entries(FAMOUS_REPOS)){
+    if(!fowner) continue;
+    if(name === fname && r.owner.login.toLowerCase() !== fowner){
+      if(r.stargazers_count < 1000){ score += 50; reasons.push(`名稱與知名專案「${fname}」相同，但作者不是官方（${fowner}）`); }
+      break;
+    }
+    const d = levenshtein(name, fname);
+    if(d>0 && d<=2 && fname.length>=5 && r.owner.login.toLowerCase()!==fowner && r.stargazers_count < 500){
+      score += 50; reasons.push(`名稱疑似仿冒知名專案「${fname}」（僅差 ${d} 個字元）`);
+      break;
+    }
+  }
+  // (2) 誘餌詞
+  const lure = text.match(LURE_WORDS);
+  if(lure){
+    if(ageDays < 60){ score += 45; reasons.push(`新建立的專案（${Math.round(ageDays)} 天）且含高風險誘餌詞「${lure[0]}」`); }
+    else { score += 25; reasons.push(`名稱／描述含常見誘餌詞「${lure[0]}」`); }
+    if(r.stargazers_count===0 && r.forks_count===0){ score += 15; reasons.push("零星星、零 fork，缺乏社群檢驗"); }
+  }
+  // (3) fork 數異常高於星星（殭屍帳號互抄特徵）
+  if(r.stargazers_count < 50 && r.forks_count > Math.max(20, r.stargazers_count*3)){
+    score += 15; reasons.push("fork 數異常高於星星數（可能為機器人散播）");
+  }
+  // (4) 信任訊號缺乏
+  if(!r.description){ score += 8; reasons.push("沒有任何專案描述"); }
+  if(!r.license && r.stargazers_count < 100){ score += 6; reasons.push("未附授權條款"); }
+  if(r.archived){ score += 5; reasons.push("專案已封存，不再維護"); }
+
+  const level = score >= 60 ? "danger" : score >= 30 ? "warn" : "safe";
+  return { score: Math.min(100, score), level, reasons };
+}
+
+/* ================================================================
+   8. 小工具
+   ================================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtNum = n => n>=1e6? (n/1e6).toFixed(1)+"M" : n>=1e3? (n/1e3).toFixed(1)+"k" : String(n);
+function timeAgo(iso){
+  const d = (Date.now() - new Date(iso)) / 864e5;
+  if(d < 1) return "今天";
+  if(d < 30) return Math.round(d) + " 天前";
+  if(d < 365) return Math.round(d/30) + " 個月前";
+  return (d/365).toFixed(1) + " 年前";
+}
+const LANG_COLORS = {JavaScript:"#f1e05a",TypeScript:"#3178c6",Python:"#3572A5",Java:"#b07219","C++":"#f34b7d",C:"#8a8a8a","C#":"#178600",Go:"#00ADD8",Rust:"#dea584",Ruby:"#701516",PHP:"#4F5D95",Swift:"#F05138",Kotlin:"#A97BFF",Dart:"#00B4AB",HTML:"#e34c26",CSS:"#563d7c",Shell:"#89e051",Vue:"#41b883","Jupyter Notebook":"#DA5B0B","Objective-C":"#438eff",Scala:"#c22d40",Lua:"#2C2D72",R:"#198CE7",Haskell:"#5e5086",Elixir:"#6e4a7e",Zig:"#ec915c"};
+function toast(msg, isErr){
+  const el = document.createElement("div");
+  el.className = "toast" + (isErr? " error":"");
+  el.innerHTML = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .4s"; setTimeout(()=>el.remove(), 450); }, 4200);
+}
+function friendlyError(e, retry){
+  if(String(e.message).startsWith("RATE_LIMIT")){
+    const wait = e.message.split(":")[1];
+    toast(`⏳ GitHub 匿名搜尋額度已用完，約 <b>${wait} 秒</b>後恢復。<br>提示：在 ⚙️ 設定填入免費 Token 可提高額度。`, true);
+    return `<div class="empty"><div class="big">⏳</div>API 額度暫時用完，請稍候 ${esc(wait)} 秒再試<br><br>
+      <button class="btn btn-ghost" onclick="${retry}">重新載入</button></div>`;
+  }
+  toast("❌ 載入失敗：" + esc(e.message) + "（請確認網路連線）", true);
+  return `<div class="empty"><div class="big">📡</div>載入失敗（${esc(e.message)}）<br><br>
+    <button class="btn btn-ghost" onclick="${retry}">重試</button></div>`;
+}
+
+/* 輕量 Markdown → HTML（先全部 escape 再轉換，避免 XSS） */
+function miniMarkdown(md){
+  let s = esc(md);
+  // 移除 HTML 註解殘骸與徽章密集行
+  s = s.replace(/&lt;!--[\s\S]*?--&gt;/g, "");
+  // 程式碼區塊
+  const blocks = [];
+  s = s.replace(/```[\w-]*\n([\s\S]*?)```/g, (_,c)=>{ blocks.push(c); return ` B${blocks.length-1} `; });
+  s = s.replace(/^######?\s*(.+)$/gm, "<h3>$1</h3>")
+       .replace(/^###\s*(.+)$/gm, "<h3>$1</h3>")
+       .replace(/^##\s*(.+)$/gm, "<h2>$1</h2>")
+       .replace(/^#\s*(.+)$/gm, "<h1>$1</h1>")
+       .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+       .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+       .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
+       .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+       .replace(/^[-*+]\s+(.+)$/gm, "<li>$1</li>")
+       .replace(/^\d+\.\s+(.+)$/gm, "<li>$1</li>")
+       .replace(/^---+$/gm, "<hr>")
+       .replace(/\n{2,}/g, "</p><p>");
+  s = "<p>" + s + "</p>";
+  s = s.replace(/ B(\d+) /g, (_,i)=>`<pre><code>${blocks[+i]}</code></pre>`);
+  return s;
+}
+
+/* 規則式中文摘要 */
+function zhSummary(r){
+  const parts = [];
+  parts.push(r.language ? `這是一個以 <b>${esc(r.language)}</b> 撰寫的開源專案` : "這是一個開源專案");
+  if(r.topics && r.topics.length) parts.push(`主題涵蓋 <b>${r.topics.slice(0,4).map(esc).join("、")}</b>`);
+  const s = r.stargazers_count;
+  if(s >= 50000) parts.push(`在 GitHub 擁有 <b>${fmtNum(s)}</b> 顆星，屬於全站頂級人氣專案 🏆`);
+  else if(s >= 10000) parts.push(`擁有 <b>${fmtNum(s)}</b> 顆星，非常受社群歡迎 ⭐`);
+  else if(s >= 1000) parts.push(`擁有 <b>${fmtNum(s)}</b> 顆星，是相當活躍的專案`);
+  else parts.push(`目前擁有 ${fmtNum(s)} 顆星`);
+  const pushedDays = (Date.now()-new Date(r.pushed_at))/864e5;
+  parts.push(pushedDays < 45 ? "最近仍持續更新中 🟢" : pushedDays < 400 ? `最後更新於 ${timeAgo(r.pushed_at)}` : `已有一段時間未更新（${timeAgo(r.pushed_at)}）`);
+  return parts.join("，") + "。";
+}
+
+/* ================================================================
+   9. 渲染
+   ================================================================ */
+function renderRate(){
+  const r = state.rate;
+  $("#rateChip").innerHTML = r.remaining===null ? "API 額度 —" :
+    `API 額度 <b>${r.remaining}</b>/${r.limit}`;
+}
+function renderSidebar(){
+  $("#catList").innerHTML = state.categories.map((c,i)=>
+    `<div class="nav-item" data-view="cat" data-i="${i}"><span class="ico">${esc(c.icon)}</span>${esc(c.name)}</div>`
+  ).join("");
+  $("#favCount").textContent = state.favorites.length ? state.favorites.length : "";
+  highlightNav();
+}
+function highlightNav(){
+  document.querySelectorAll(".nav-item").forEach(el=>{
+    const v = state.view;
+    const on = (el.dataset.view===v.type && v.type!=="cat") ||
+               (el.dataset.view==="cat" && v.type==="cat" && +el.dataset.i===v.i);
+    el.classList.toggle("active", on);
+  });
+}
+function isFav(id){ return state.favorites.some(f=>f.id===id); }
+
+function repoCard(r, opts={}){
+  state.repoMap[r.id] = r;
+  const risk = r._risk || (r._risk = assessRisk(r));
+  const riskBadge = risk.level==="danger" ? `<span class="badge risk-danger" title="${esc(risk.reasons.join("；"))}">🔴 可疑</span>`
+    : risk.level==="warn" ? `<span class="badge risk-warn" title="${esc(risk.reasons.join("；"))}">🟡 注意</span>`
+    : `<span class="badge risk-safe" title="未偵測到風險訊號">🟢</span>`;
+  const pop = r.stargazers_count>=10000 ? `<span class="badge pop">⭐ 高人氣</span>` : "";
+  const medal = opts.rank ? `<div class="rank-medal ${opts.rank<=3?"medal-"+opts.rank:"medal-n"}">${opts.rank<=3?["🥇","🥈","🥉"][opts.rank-1]:"#"+opts.rank}</div>` : "";
+  const lc = LANG_COLORS[r.language] || "#8f96b3";
+  return `<div class="repo-card" data-id="${r.id}" style="--i:${opts.i||0}">
+    ${medal}
+    <div class="badges">${pop}${riskBadge}</div>
+    <div class="card-head">
+      <img class="avatar" src="${esc(r.owner.avatar_url)}&s=80" loading="lazy" alt="">
+      <div class="card-name">
+        <div class="owner">${esc(r.owner.login)}</div>
+        <div class="repo">${esc(r.name)}</div>
+      </div>
+    </div>
+    <div class="card-desc">${esc(r.description || "（此專案沒有提供描述）")}</div>
+    <div class="card-meta">
+      <span class="stars">⭐ ${fmtNum(r.stargazers_count)}</span>
+      <span>🍴 ${fmtNum(r.forks_count)}</span>
+      ${r.language? `<span><span class="lang-dot" style="background:${lc}"></span>${esc(r.language)}</span>`:""}
+      <span>🕒 ${timeAgo(r.pushed_at)}</span>
+    </div>
+    ${r.topics.length? `<div class="card-topics">${r.topics.slice(0,4).map(t=>`<span class="topic">${esc(t)}</span>`).join("")}</div>`:""}
+    <button class="fav-btn ${isFav(r.id)?"on":""}" data-fav="${r.id}" title="收藏">❤️</button>
+  </div>`;
+}
+function splitByRisk(items){
+  if(!$("#hideRisk").checked) return { show:items, hidden:[] };
+  const show=[], hidden=[];
+  items.forEach(r=>{ ((r._risk||(r._risk=assessRisk(r))).level==="danger"? hidden:show).push(r); });
+  return { show, hidden };
+}
+function gridHTML(items, startIdx=0){
+  const { show, hidden } = splitByRisk(items);
+  state.hiddenRepos = hidden;
+  let html = "";
+  if(hidden.length)
+    html += `<div class="hidden-note" onclick="revealHidden()">🛡️ 已為你過濾 ${hidden.length} 個可疑專案（點此查看）</div>`;
+  if(!show.length && !hidden.length)
+    return `<div class="empty"><div class="big">🔭</div>沒有找到符合的專案，換個關鍵字試試？</div>`;
+  html += `<div class="grid">` + show.map((r,i)=>repoCard(r,{i:i+startIdx})).join("") + `</div>`;
+  return html;
+}
+window.revealHidden = function(){
+  if(!state.hiddenRepos.length) return;
+  const extra = state.hiddenRepos.map((r,i)=>repoCard(r,{i})).join("");
+  const note = document.querySelector(".hidden-note");
+  const div = document.createElement("div");
+  div.className = "grid"; div.style.marginBottom = "16px";
+  div.innerHTML = extra;
+  note.replaceWith(div);
+  toast("⚠️ 已顯示可疑項目，點開卡片可查看完整風險原因，請小心求證。", true);
+};
+
+/* ---- 首頁 ---- */
+async function renderHome(){
+  state.view = { type:"home" }; highlightNav();
+  const c = $("#content");
+  c.innerHTML = `<div class="loading"><div class="spinner"></div>正在收巡全站熱門專案…</div>`;
+  try{
+    const d30 = new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+    const [top, fresh] = await Promise.all([
+      searchRepos("stars:>60000", "stars"),
+      searchRepos(`created:>${d30} stars:>200`, "stars")
+    ]);
+    if(state.view.type!=="home") return;
+    c.innerHTML = `
+      <div class="section-title"><h2>🏆 全站星星排行</h2><span>GitHub 有史以來星星最多的專案</span></div>
+      <div class="hscroll">${top.slice(0,10).map((r,i)=>repoCard(r,{rank:i+1,i})).join("")}</div>
+      <div class="section-title"><h2>🔥 本月新銳推薦</h2><span>最近 30 天建立、竄升最快的專案</span></div>
+      ${gridHTML(fresh)}`;
+  }catch(e){ c.innerHTML = friendlyError(e, "renderHome()"); }
+}
+window.renderHome = renderHome;
+
+/* ---- 分類 ---- */
+async function renderCategory(i){
+  state.view = { type:"cat", i }; highlightNav();
+  const cat = state.categories[i];
+  const c = $("#content");
+  c.innerHTML = `<div class="loading"><div class="spinner"></div>正在收巡「${esc(cat.name)}」分類…</div>`;
+  try{
+    const items = await searchRepos(cat.q, $("#fSort").value || "stars");
+    if(!(state.view.type==="cat" && state.view.i===i)) return;
+    const top3 = items.slice(0,3);
+    c.innerHTML = `
+      <div class="section-title"><h2>${esc(cat.icon)} ${esc(cat.name)}</h2><span>搜尋條件：${esc(cat.q)}</span></div>
+      ${top3.length>=3? `<div class="hscroll">${top3.map((r,j)=>repoCard(r,{rank:j+1,i:j})).join("")}</div>
+      <div class="section-title"><h2>更多專案</h2></div>${gridHTML(items.slice(3))}` : gridHTML(items)}`;
+  }catch(e){ c.innerHTML = friendlyError(e, `renderCategory(${i})`); }
+}
+window.renderCategory = renderCategory;
+
+/* ---- 搜尋 ---- */
+function buildFilterQ(){
+  const parts = [];
+  const lang = $("#fLang").value, stars = +$("#fStars").value, pushed = $("#fPushed").value;
+  if(lang) parts.push(`language:"${lang}"`);
+  if(stars>0) parts.push(`stars:>=${stars}`);
+  if(pushed) parts.push(`pushed:>${new Date(Date.now()-pushed*864e5).toISOString().slice(0,10)}`);
+  return parts.join(" ");
+}
+async function doSearch(rawInput, forceOriginal){
+  const raw = (rawInput ?? $("#searchInput").value).trim();
+  if(!raw) return;
+  $("#searchInput").value = raw;
+  state.view = { type:"search", raw }; highlightNav();
+  const c = $("#content");
+  c.innerHTML = `<div class="loading"><div class="spinner"></div>正在收巡「${esc(raw)}」…</div>`;
+
+  let note = "", queries = [];
+  const filters = buildFilterQ();
+  if(hasCJK(raw) && !forceOriginal){
+    const t = translateZh(raw);
+    if(t.en && t.matched.length){
+      queries = [ `${t.en} ${filters}`, `${raw} ${filters}` ];
+      note = `<div class="translate-note">🌐 已為你翻譯：<b>${esc(raw)}</b> → <b>${esc(t.en)}</b>（已合併中英文搜尋結果）
+        <a onclick="doSearch(${JSON.stringify(raw).replace(/"/g,"&quot;")}, true)">只搜中文原文</a></div>`;
+    }else{
+      queries = [ `${raw} ${filters}` ];
+      note = `<div class="translate-note">🌐 字典中沒有「${esc(raw)}」的對照，已直接以中文搜尋。你也可以嘗試改用英文關鍵字。</div>`;
+    }
+  }else{
+    queries = [ `${raw} ${filters}` ];
+  }
+
+  try{
+    const sort = $("#fSort").value;
+    const results = await Promise.all(queries.map(q=>searchRepos(q.trim(), sort)));
+    if(state.view.type!=="search" || state.view.raw!==raw) return;
+    const seen = new Set(); const merged = [];
+    results.flat().forEach(r=>{ if(!seen.has(r.id)){ seen.add(r.id); merged.push(r); } });
+    if(sort!=="updated") merged.sort((a,b)=>b.stargazers_count-a.stargazers_count);
+    c.innerHTML = note +
+      `<div class="section-title"><h2>🔍 「${esc(raw)}」的收巡結果</h2><span>共 ${merged.length} 個專案</span></div>` +
+      gridHTML(merged);
+  }catch(e){
+    c.innerHTML = note + friendlyError(e, `doSearch(${JSON.stringify(raw).replace(/"/g,"&quot;")})`);
+  }
+}
+window.doSearch = doSearch;
+
+/* ---- 收藏 ---- */
+function renderFavorites(){
+  state.view = { type:"favorites" }; highlightNav();
+  const c = $("#content");
+  if(!state.favorites.length){
+    c.innerHTML = `<div class="empty"><div class="big">💫</div>還沒有收藏任何專案<br><br>在卡片右下角點 ❤️ 即可加入收藏</div>`;
+    return;
+  }
+  c.innerHTML = `<div class="section-title"><h2>❤️ 我的收藏</h2><span>${state.favorites.length} 個專案（儲存在本機）</span></div>
+    <div class="grid">${state.favorites.map((r,i)=>repoCard(r,{i})).join("")}</div>`;
+}
+function toggleFav(id){
+  const idx = state.favorites.findIndex(f=>f.id===id);
+  if(idx>=0){ state.favorites.splice(idx,1); toast("💔 已從收藏移除"); }
+  else{
+    const r = state.repoMap[id];
+    if(!r) return;
+    const {_risk, ...slim} = r;
+    state.favorites.unshift(slim);
+    toast("❤️ 已加入收藏");
+  }
+  LS.set("favorites", state.favorites);
+  $("#favCount").textContent = state.favorites.length || "";
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>b.classList.toggle("on", isFav(id)));
+  if(state.view.type==="favorites") renderFavorites();
+}
+
+/* ---- 詳情 Modal ---- */
+function countUp(el, target){
+  const t0 = performance.now(), dur = 800;
+  (function tick(now){
+    const p = Math.min(1,(now-t0)/dur), eased = 1-Math.pow(1-p,3);
+    el.textContent = fmtNum(Math.round(target*eased));
+    if(p<1) requestAnimationFrame(tick);
+  })(t0);
+}
+async function openDetail(id){
+  const r = state.repoMap[id] || state.favorites.find(f=>f.id===id);
+  if(!r) return;
+  const risk = r._risk || assessRisk(r);
+  $("#dAvatar").src = r.owner.avatar_url + "&s=112";
+  $("#dName").textContent = r.name;
+  $("#dOwner").textContent = r.owner.login + (r.owner.type==="Organization"? "（組織）":"");
+  const riskTitle = risk.level==="danger"? "🔴 高風險警告 — 可能為偽裝／惡意專案"
+    : risk.level==="warn"? "🟡 請留意 — 偵測到部分風險訊號" : "🟢 安全檢測通過";
+  const riskBody = risk.reasons.length
+    ? risk.reasons.map(x=>"• "+esc(x)).join("<br>")
+    : "未偵測到名稱仿冒、誘餌詞或異常訊號。仍建議安裝前瀏覽原始碼。";
+  $("#dBody").innerHTML = `
+    <div class="zh-summary">💡 ${zhSummary(r)}</div>
+    <div class="modal-desc">${esc(r.description || "（沒有提供描述）")}</div>
+    <div class="stat-row">
+      <div class="stat"><div class="num" data-count="${r.stargazers_count}">0</div><div class="lbl">⭐ 星星</div></div>
+      <div class="stat"><div class="num" data-count="${r.forks_count}">0</div><div class="lbl">🍴 FORKS</div></div>
+      <div class="stat"><div class="num" data-count="${r.open_issues_count}">0</div><div class="lbl">❗ ISSUES</div></div>
+      <div class="stat"><div class="num" style="font-size:14px;line-height:26px">${esc(r.language||"—")}</div><div class="lbl">語言</div></div>
+      <div class="stat"><div class="num" style="font-size:14px;line-height:26px">${esc(r.license||"無")}</div><div class="lbl">授權</div></div>
+      <div class="stat"><div class="num" style="font-size:14px;line-height:26px">${timeAgo(r.created_at)}</div><div class="lbl">建立於</div></div>
+    </div>
+    <div class="risk-panel ${risk.level}"><b>${riskTitle}（風險分數 ${risk.score}/100）</b>${riskBody}</div>
+    ${r.topics.length? `<div class="card-topics" style="max-height:none">${r.topics.map(t=>`<span class="topic">${esc(t)}</span>`).join("")}</div>`:""}
+    <div class="modal-actions">
+      <a class="btn btn-primary" href="${esc(r.html_url)}" target="_blank" rel="noopener">🚀 前往 GitHub</a>
+      <button class="btn btn-ghost" onclick="navigator.clipboard.writeText('git clone ${esc(r.html_url)}.git').then(()=>toast('📋 已複製 clone 指令'))">📋 複製 clone 指令</button>
+      <button class="btn btn-ghost" onclick="toggleFav(${r.id})">${isFav(r.id)? "💔 取消收藏":"❤️ 加入收藏"}</button>
+    </div>
+    <div class="readme-label">README 預覽</div>
+    <div class="readme-box" id="readmeBox"><div class="loading" style="padding:20px 0"><div class="spinner" style="width:28px;height:28px"></div></div></div>`;
+  $("#detailOverlay").classList.add("show");
+  $("#dBody").querySelectorAll("[data-count]").forEach(el=>countUp(el, +el.dataset.count));
+  const md = await fetchReadme(r.full_name);
+  const box = $("#readmeBox");
+  if(box) box.innerHTML = md ? miniMarkdown(md) : "（無法載入 README，可能不存在或 API 額度已用完）";
+}
+window.toggleFav = toggleFav;
+window.toast = toast;
+
+/* ---- 分類編輯 ---- */
+function openCatEditor(){
+  $("#catEditor").innerHTML =
+    `<div class="cat-edit-row" style="color:var(--text-faint);font-size:11.5px;align-items:end">
+       <div>圖示</div><div>分類名稱</div><div>GitHub 搜尋條件</div></div>` +
+    state.categories.map((c,i)=>`
+    <div class="cat-edit-row">
+      <input data-f="icon" data-i="${i}" value="${esc(c.icon)}" maxlength="4">
+      <input data-f="name" data-i="${i}" value="${esc(c.name)}" maxlength="12">
+      <input data-f="q" data-i="${i}" value="${esc(c.q)}">
+    </div>`).join("");
+  $("#catsOverlay").classList.add("show");
+}
+function saveCats(){
+  const cats = state.categories.map((c,i)=>({...c}));
+  document.querySelectorAll("#catEditor input[data-f]").forEach(inp=>{
+    cats[+inp.dataset.i][inp.dataset.f] = inp.value.trim() || cats[+inp.dataset.i][inp.dataset.f];
+  });
+  state.categories = cats;
+  LS.set("categories", cats);
+  renderSidebar();
+  $("#catsOverlay").classList.remove("show");
+  toast("✅ 分類已更新");
+}
+
+/* ---- 主題 ---- */
+function applyTheme(){
+  document.documentElement.dataset.theme = state.theme;
+  $("#themeBtn").textContent = state.theme==="dark" ? "🌙" : "☀️";
+}
+
+/* ================================================================
+   10. 事件繫結與啟動
+   ================================================================ */
+function bind(){
+  // 側欄導覽（事件委派）
+  $("#sidebar").addEventListener("click", e=>{
+    const item = e.target.closest(".nav-item");
+    if(!item) return;
+    $("#sidebar").classList.remove("open");
+    if(item.dataset.view==="home") renderHome();
+    else if(item.dataset.view==="favorites") renderFavorites();
+    else if(item.dataset.view==="cat") renderCategory(+item.dataset.i);
+  });
+  // 卡片點擊 / 收藏（事件委派）
+  $("#content").addEventListener("click", e=>{
+    const fav = e.target.closest("[data-fav]");
+    if(fav){ e.stopPropagation(); toggleFav(+fav.dataset.fav); return; }
+    const card = e.target.closest(".repo-card");
+    if(card) openDetail(+card.dataset.id);
+  });
+  // 卡片光暈追隨滑鼠
+  $("#content").addEventListener("mousemove", e=>{
+    const card = e.target.closest(".repo-card");
+    if(!card) return;
+    const b = card.getBoundingClientRect();
+    card.style.setProperty("--mx", (e.clientX-b.left)+"px");
+    card.style.setProperty("--my", (e.clientY-b.top)+"px");
+  });
+  // 搜尋
+  $("#searchBtn").addEventListener("click", ()=>doSearch());
+  $("#searchInput").addEventListener("keydown", e=>{ if(e.key==="Enter") doSearch(); });
+  // 篩選變更 → 重跑當前檢視
+  ["fLang","fStars","fPushed","fSort","hideRisk"].forEach(id=>{
+    $("#"+id).addEventListener("change", ()=>{
+      const v = state.view;
+      if(v.type==="search") doSearch(v.raw);
+      else if(v.type==="cat") renderCategory(v.i);
+      else if(v.type==="home") renderHome();
+    });
+  });
+  // 熱門快捷籤
+  const hot = ["桌面動畫","股票分析","AI 聊天機器人","爬蟲","待辦事項","markdown editor"];
+  $("#hotkeys").innerHTML = hot.map(h=>`<span class="hotkey">${esc(h)}</span>`).join("");
+  $("#hotkeys").addEventListener("click", e=>{
+    if(e.target.classList.contains("hotkey")) doSearch(e.target.textContent);
+  });
+  // Modal 關閉
+  document.querySelectorAll(".modal-close").forEach(b=>
+    b.addEventListener("click", ()=>$("#"+b.dataset.close).classList.remove("show")));
+  document.querySelectorAll(".overlay").forEach(o=>
+    o.addEventListener("click", e=>{ if(e.target===o) o.classList.remove("show"); }));
+  document.addEventListener("keydown", e=>{
+    if(e.key==="Escape") document.querySelectorAll(".overlay.show").forEach(o=>o.classList.remove("show"));
+  });
+  // 主題
+  $("#themeBtn").addEventListener("click", ()=>{
+    state.theme = state.theme==="dark" ? "light" : "dark";
+    LS.set("theme", state.theme);
+    applyTheme();
+  });
+  // 設定
+  $("#settingsBtn").addEventListener("click", ()=>{
+    $("#setToken").value = state.settings.token || "";
+    $("#setPerPage").value = String(state.settings.perPage || 30);
+    $("#settingsOverlay").classList.add("show");
+  });
+  $("#saveSettings").addEventListener("click", ()=>{
+    state.settings = { token: $("#setToken").value.trim(), perPage: +$("#setPerPage").value };
+    LS.set("settings", state.settings);
+    $("#settingsOverlay").classList.remove("show");
+    toast("✅ 設定已儲存" + (state.settings.token? "，已啟用 Token 模式（額度提升）":""));
+  });
+  $("#clearCache").addEventListener("click", ()=>{ clearSearchCache(); toast("🧹 搜尋快取已清除"); });
+  // 分類編輯
+  $("#editCatsBtn").addEventListener("click", openCatEditor);
+  $("#saveCats").addEventListener("click", saveCats);
+  $("#resetCats").addEventListener("click", ()=>{
+    state.categories = DEFAULT_CATEGORIES.map(c=>({...c}));
+    LS.set("categories", state.categories);
+    renderSidebar(); openCatEditor();
+    toast("↩️ 已還原預設十大分類");
+  });
+  // 手機選單
+  $("#menuBtn").addEventListener("click", ()=>$("#sidebar").classList.toggle("open"));
+}
+
+applyTheme();
+renderSidebar();
+bind();
+renderHome();
+</script>
+</body>
+</html>

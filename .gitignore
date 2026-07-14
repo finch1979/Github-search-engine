@@ -1,0 +1,34 @@
+# Operating-system and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local credentials and environment settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Logs, caches, and temporary files
+*.log
+*.tmp
+*.temp
+.cache/
+tmp/
+
+# Dependencies and generated output (if the single-page app grows later)
+node_modules/
+dist/
+build/
+coverage/
+
+# Local test/browser artifacts
+.playwright/
+playwright-report/
+test-results/
